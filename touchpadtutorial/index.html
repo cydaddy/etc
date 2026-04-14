@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>크롬북 터치패드 마스터</title>
+    <meta name="description" content="초등학생을 위한 크롬북 터치패드 연습 사이트">
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <canvas id="aurora-canvas"></canvas>
+    <canvas id="confetti-canvas"></canvas>
+
+    <!-- Touch Warning Banner -->
+    <div id="touch-warning">
+        🖐️ 화면을 손가락으로 직접 터치하지 마세요! 터치패드로 연습하는 시간이에요 🐾
+    </div>
+
+    <!-- Game Mode Badge -->
+    <div id="game-mode-badge" class="hide">🎮 PRO MODE ON!</div>
+
+    <!-- Game HUD (stopwatch only) -->
+    <div id="game-hud" class="hide">
+        <div id="hud-timer">
+            <span id="hud-timer-label">⏱ 기록</span>
+            <span id="hud-timer-val">0:00</span>
+        </div>
+    </div>
+
+    <!-- Robot Action Modal -->
+    <div id="robot-modal" class="modal-overlay hide">
+        <div class="modal-box">
+            <div id="modal-emoji" class="modal-emoji"></div>
+            <div id="modal-msg"   class="modal-msg"></div>
+            <button class="btn-primary modal-close-btn" onclick="closeModal()">닫기</button>
+        </div>
+    </div>
+
+    <div id="app">
+        <header>
+            <div class="progress-container">
+                <div class="progress-bar" id="progress-bar"></div>
+            </div>
+            <div class="step-indicator" id="step-indicator">시작 준비!</div>
+        </header>
+
+        <main id="main-content">
+
+            <!-- ===== Intro ===== -->
+            <section id="step-0" class="step-section active landing-center">
+                <div class="intro-content">
+                    <div class="mascot" id="secret-trigger">💻</div>
+                    <h1>크롬북 터치패드 마스터!</h1>
+                    <p>마우스가 없어도 마법처럼 조종하는 방법을 배워볼까요?</p>
+                    <div class="touch-reminder">
+                        🖐️ <strong>화면은 손으로 건드리지 말고</strong><br>터치패드만 사용해 연습해요!
+                    </div>
+                    <button class="btn-primary wave-btn" onclick="nextStep()">시작하기 🚀</button>
+                    <div id="secret-hint" class="secret-hint-text hide">🔓 비밀 게임 모드 활성화! 더 어렵게 도전해봐요!</div>
+                </div>
+            </section>
+
+            <!-- ===== Step 1: Hover ===== -->
+            <section id="step-1" class="step-section hide">
+                <h2>1. 마우스 요정 이동하기 🧚</h2>
+                <div class="instruction-card">
+                    터치패드 위에서 <strong>한 손가락을 부드럽게</strong> 움직여보세요.<br>
+                    움직이기만 해도 별에 닿으면 사라져요! <span id="hover-target-count">6</span>개를 모두 찾아보세요. ✨
+                </div>
+                <div class="game-area" id="game-hover"></div>
+                <button class="btn-primary hide" id="btn-next-1" onclick="nextStep()">잘했어요! 다음으로 ➡️</button>
+            </section>
+
+            <!-- ===== Step 2: Tap ===== -->
+            <section id="step-2" class="step-section hide">
+                <h2>2. 가볍게 톡! 한 손가락 터치 🫧</h2>
+                <div class="instruction-card">
+                    <strong>한 손가락으로 가볍게 톡!</strong> 하면 <strong>'선택'</strong>이에요.<br>
+                    아이콘을 고르거나 링크를 열 때 사용해요.<br>
+                    비눗방울 <span id="tap-target-count">5</span>개를 가볍게 톡톡 터뜨려보세요!
+                </div>
+                <div class="game-area" id="game-tap"></div>
+                <button class="btn-primary hide" id="btn-next-2" onclick="nextStep()">잘했어요! 다음으로 ➡️</button>
+            </section>
+
+            <!-- ===== Step 3: Context Menu ===== -->
+            <section id="step-3" class="step-section hide">
+                <h2>3. 두 손가락 톡! 설정 메뉴 열기 ⚙️</h2>
+                <div class="instruction-card">
+                    <strong>두 손가락을 모아서 동시에 가볍게 톡!</strong> 하면<br>
+                    숨겨진 <strong>'설정 메뉴'</strong>가 열려요. 더 많은 기능을 빠르게 실행할 수 있어요!<br>
+                    로봇 위에서 두 손가락 톡! → <strong>'비밀 문 열기'</strong>를 눌러보세요.
+                </div>
+                <div class="game-area" id="game-context">
+                    <div class="robot" id="robot-target">
+                        🤖<br><span class="robot-label">Zzz... (두 손가락 톡!)</span>
+                    </div>
+                    <div id="custom-menu" class="context-menu hide">
+                        <div class="menu-item" onclick="robotAction('hello')">👋 인사하기</div>
+                        <div class="menu-item" onclick="robotAction('dance')">💃 춤추기</div>
+                        <div class="menu-item" onclick="robotAction('sing')">🎤 노래하기</div>
+                        <div class="menu-item secret-menu" onclick="unlockSecret()">✨ 비밀 문 열기 ✨</div>
+                    </div>
+                </div>
+                <button class="btn-primary hide" id="btn-next-3" onclick="nextStep()">최고예요! 다음으로 ➡️</button>
+            </section>
+
+            <!-- ===== Step 4: Scroll ===== -->
+            <section id="step-4" class="step-section hide">
+                <h2>4. 두 손가락으로 슥슥~ 스크롤 🌊</h2>
+                <div class="instruction-card">
+                    <strong>두 손가락을 터치패드에 올리고 위아래로 쓸어보세요.</strong><br>
+                    화면이 위아래로 움직여요! 긴 웹사이트를 볼 때 꼭 필요해요.<br>
+                    우주 속으로 내려가 황금 열쇠 🔑 를 찾아보세요!
+                </div>
+                <div class="game-area scroll-container" id="game-scroll">
+                    <div class="scroll-content" id="scroll-inner">
+                        <div class="scroll-item scroll-start">🚀 우주 탐험 출발! 아래로 내려가세요 ⬇️</div>
+                        <div class="scroll-item scroll-mid">🌟 첫 번째 별자리 발견! 오리온자리예요.</div>
+                        <div class="scroll-item scroll-mid">🪐 토성이 나타났어요! 고리가 멋지죠?</div>
+                        <div class="scroll-item scroll-mid">☄️ 혜성이 쏜살같이 지나가네요!</div>
+                        <div class="scroll-item scroll-mid">🌌 은하수 한가운데에 도착했어요.</div>
+                        <div class="scroll-item scroll-mid">👾 외계인이 인사해요: "안녕하세요!"</div>
+                        <div class="scroll-item scroll-mid">🌙 달 뒤편에 숨겨진 기지가 있대요.</div>
+                        <div class="scroll-item scroll-mid">🔭 망원경으로 저 멀리 빛이 보여요...</div>
+                        <div class="scroll-item scroll-mid">💫 유성우가 쏟아지고 있어요!</div>
+                        <div class="scroll-item scroll-mid">🛸 UFO를 발견했어요! 거의 다 왔어요. ⬇️</div>
+                        <div class="scroll-item scroll-end" id="key-target" onclick="findKey()">🔑 황금 열쇠 발견! 클릭!</div>
+                    </div>
+                </div>
+                <button class="btn-primary hide" id="btn-next-4" onclick="nextStep()">대단해요! 다음으로 ➡️</button>
+            </section>
+
+            <!-- ===== Step 5: Drag Method 1 ===== -->
+            <section id="step-5" class="step-section hide">
+                <h2>5. 드래그 방법 1: 한 손가락 꾸욱 🍎</h2>
+                <div class="instruction-card">
+                    <strong>한 손가락으로 꾸욱 누른 채</strong> 마우스를 움직여서<br>
+                    사과를 바구니에 넣어보세요!
+                </div>
+                <div class="game-area drag-area" id="game-drag-1">
+                    <div class="drag-item" id="apple-1">🍎</div>
+                    <div class="drop-zone" id="basket-1">
+                        <span class="drop-zone-icon">🛒</span>
+                        <span class="drop-zone-label">바구니</span>
+                    </div>
+                </div>
+                <button class="btn-primary hide" id="btn-next-5" onclick="nextStep()">아주 좋아요! 다음으로 ➡️</button>
+            </section>
+
+            <!-- ===== Step 6: Drag Method 2 ===== -->
+            <section id="step-6" class="step-section hide">
+                <h2>6. 드래그 방법 2: 두 손가락 협동 🐶</h2>
+                <div class="instruction-card">
+                    <strong>엄지는 꾸욱 누르고, 검지로 샥~ 이동!</strong><br>
+                    강아지를 집에 데려다 주세요!
+                </div>
+                <div class="game-area drag-area" id="game-drag-2">
+                    <div class="drag-item" id="dog-1">🐶</div>
+                    <div class="drop-zone" id="house-1">
+                        <span class="drop-zone-icon">🏠</span>
+                        <span class="drop-zone-label">집</span>
+                    </div>
+                </div>
+                <button class="btn-primary hide" id="btn-next-6" onclick="nextStep()">환상적이에요! 다음으로 ➡️</button>
+            </section>
+
+            <!-- ===== Step 7: Finish ===== -->
+            <section id="step-7" class="step-section hide">
+                <div class="finish-content">
+                    <div class="trophy-anim">🏆</div>
+                    <h2>터치패드 마스터 완성!</h2>
+                    <div id="game-mode-result" class="hide">
+                        <div class="score-card">
+                            <p>🎮 프로 모드 클리어 기록</p>
+                            <div class="final-score-val" id="final-time-display">0:00</div>
+                            <div class="rank-msg" id="rank-message"></div>
+                        </div>
+                    </div>
+                    <div id="survey-box">
+                        <p class="survey-q">드래그할 때 어떤 방법이 더 편했나요?</p>
+                        <div class="survey-buttons">
+                            <button class="btn-survey" onclick="finishSurvey('한 손가락 꾸욱')">👍 방법 1<br><small>한 손가락 꾸욱</small></button>
+                            <button class="btn-survey" onclick="finishSurvey('두 손가락 협동')">🙌 방법 2<br><small>두 손가락 협동</small></button>
+                        </div>
+                    </div>
+                    <div id="survey-result" class="hide">
+                        <p class="highlight-text" id="survey-msg"></p>
+                        <button class="btn-primary" onclick="location.reload()" style="margin-top:20px">처음부터 🔄</button>
+                    </div>
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>

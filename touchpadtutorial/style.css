@@ -1,0 +1,509 @@
+/* ===================================================
+   AURORA UI — 크롬북 터치패드 마스터 style.css
+   =================================================== */
+
+:root {
+    --aurora-1: #00d4ff;
+    --aurora-2: #7b2ff7;
+    --aurora-3: #0aff99;
+    --aurora-4: #ff6bcb;
+    --bg-dark: #050a18;
+    --glass-bg: rgba(255,255,255,0.06);
+    --glass-border: rgba(255,255,255,0.14);
+    --glass-shadow: 0 8px 40px rgba(0,0,0,0.5);
+    --text-bright: #f0f4ff;
+    --text-muted: rgba(200,210,255,0.7);
+    --success: #0aff99;
+    --danger: #ff6bcb;
+    --primary: #00d4ff;
+    --game-yellow: #ffd700;
+}
+
+*, *::before, *::after {
+    box-sizing: border-box; margin: 0; padding: 0;
+    -webkit-tap-highlight-color: transparent;
+}
+
+/* Block accidental touchscreen taps — touchpad mouse events still work */
+body {
+    font-family: 'Noto Sans KR', sans-serif;
+    background: var(--bg-dark);
+    color: var(--text-bright);
+    min-height: 100vh;
+    overflow-x: hidden;
+    touch-action: none;   /* best-effort: blocks direct touch gestures */
+}
+
+h1, h2, h3 { font-family: 'Jua', sans-serif; font-weight: 400; }
+
+/* ── Aurora canvas ── */
+#aurora-canvas {
+    position: fixed; inset: 0;
+    pointer-events: none; z-index: 0;
+}
+#confetti-canvas {
+    position: fixed; inset: 0;
+    pointer-events: none; z-index: 9999;
+}
+
+/* ── Touch warning banner ── */
+#touch-warning {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 600;
+    background: linear-gradient(90deg, rgba(123,47,247,0.85), rgba(0,212,255,0.85));
+    backdrop-filter: blur(10px);
+    color: white;
+    text-align: center;
+    padding: 9px 16px;
+    font-size: 0.9rem;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    border-bottom: 1px solid rgba(255,255,255,0.2);
+}
+
+/* ── Game Mode badge ── */
+#game-mode-badge {
+    position: fixed; top: 48px; right: 12px; z-index: 500;
+    background: linear-gradient(135deg, #ffd700, #ff8c00);
+    color: #1a1a1a;
+    font-family: 'Jua', sans-serif;
+    font-size: 1rem;
+    padding: 7px 18px;
+    border-radius: 30px;
+    box-shadow: 0 0 20px rgba(255,215,0,0.5);
+    animation: badgePulse 2s ease-in-out infinite;
+}
+@keyframes badgePulse {
+    0%,100% { box-shadow: 0 0 20px rgba(255,215,0,0.5); }
+    50%      { box-shadow: 0 0 40px rgba(255,215,0,0.9); }
+}
+
+/* ── HUD (stopwatch only) ── */
+#game-hud {
+    position: fixed; top: 92px; right: 12px; z-index: 500;
+}
+#hud-timer {
+    background: rgba(0,0,0,0.55);
+    border: 1px solid var(--aurora-1);
+    border-radius: 14px;
+    padding: 8px 18px;
+    font-family: 'Jua', sans-serif;
+    font-size: 0.95rem;
+    display: flex; gap: 10px; align-items: center;
+    backdrop-filter: blur(8px);
+}
+#hud-timer-val { color: var(--aurora-1); font-size: 1.5rem; }
+
+/* ── Modal ── */
+.modal-overlay {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.65);
+    backdrop-filter: blur(6px);
+    z-index: 800;
+    display: flex; justify-content: center; align-items: center;
+    animation: fadeInSlide 0.2s ease;
+}
+.modal-box {
+    background: rgba(10,15,45,0.95);
+    border: 1px solid var(--glass-border);
+    border-radius: 24px;
+    padding: 40px 48px;
+    text-align: center;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.6), 0 0 40px rgba(0,212,255,0.1);
+    max-width: 360px;
+    width: 90%;
+    animation: modalPop 0.25s cubic-bezier(0.34,1.56,0.64,1);
+}
+@keyframes modalPop {
+    from { opacity:0; transform: scale(0.8); }
+    to   { opacity:1; transform: scale(1); }
+}
+.modal-emoji { font-size: 5rem; line-height: 1; margin-bottom: 16px; }
+.modal-msg   { font-size: 1.4rem; font-family: 'Jua', sans-serif; color: var(--text-bright); margin-bottom: 24px; }
+.modal-close-btn { min-width: 120px; }
+
+/* ── App layout ── */
+#app {
+    position: relative; z-index: 10;
+    max-width: 820px; margin: 0 auto;
+    padding: 70px 20px 20px;   /* top room for warning banner */
+    min-height: 100vh;
+    display: flex; flex-direction: column;
+}
+
+/* ── Progress ── */
+header { margin-bottom: 16px; text-align: center; }
+.progress-container {
+    width: 100%; height: 10px;
+    background: rgba(255,255,255,0.08);
+    border-radius: 10px; overflow: hidden;
+    margin-bottom: 8px;
+    border: 1px solid var(--glass-border);
+}
+.progress-bar {
+    height: 100%; width: 0%;
+    background: linear-gradient(90deg, var(--aurora-2), var(--aurora-1), var(--aurora-3));
+    transition: width 0.6s cubic-bezier(0.4,0,0.2,1);
+    box-shadow: 0 0 12px var(--aurora-1);
+}
+.step-indicator {
+    font-weight: 700; color: var(--aurora-1);
+    font-size: 1rem; letter-spacing: 0.05em;
+    text-shadow: 0 0 10px var(--aurora-1);
+}
+
+/* ── Step sections (glass cards) ── */
+.step-section {
+    background: var(--glass-bg);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid var(--glass-border);
+    border-radius: 24px;
+    padding: 32px;
+    box-shadow: var(--glass-shadow);
+    text-align: center;
+    flex-grow: 1;
+    display: flex; flex-direction: column;
+    justify-content: center; align-items: center;
+    gap: 16px;
+    animation: fadeInSlide 0.45s ease forwards;
+}
+
+/* Landing: fit content without excess vertical space */
+.landing-center {
+    min-height: unset;
+    height: auto;
+    padding: 36px 32px;
+    justify-content: center;
+}
+
+h1 {
+    font-size: 2.4rem;
+    background: linear-gradient(135deg, var(--aurora-1), var(--aurora-4), var(--aurora-3));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    background-clip: text; margin-bottom: 6px;
+}
+h2 { font-size: 1.8rem; color: var(--text-bright); text-shadow: 0 0 20px rgba(0,212,255,0.35); }
+.step-section > p { color: var(--text-muted); font-size: 1.1rem; line-height: 1.7; }
+
+/* ── Touch reminder box (intro) ── */
+.touch-reminder {
+    background: rgba(255, 107, 203, 0.12);
+    border: 1px dashed rgba(255,107,203,0.5);
+    border-radius: 14px;
+    padding: 12px 22px;
+    font-size: 1.05rem;
+    color: rgba(255,200,230,0.95);
+    line-height: 1.6;
+}
+
+/* ── Instruction card ── */
+.instruction-card {
+    background: rgba(0,212,255,0.07);
+    border: 1px dashed rgba(0,212,255,0.35);
+    border-radius: 14px;
+    padding: 14px 22px;
+    font-size: 1.1rem;
+    color: rgba(180,230,255,0.95);
+    line-height: 1.7;
+    max-width: 560px;
+}
+.instruction-card strong { color: var(--aurora-1); }
+
+/* ── Intro mascot ── */
+.intro-content { display:flex; flex-direction:column; align-items:center; gap:18px; }
+.mascot {
+    font-size: 5.5rem; cursor: pointer; user-select: none;
+    filter: drop-shadow(0 0 22px rgba(0,212,255,0.5));
+    transition: transform 0.15s ease;
+}
+.mascot:active { transform: scale(0.78) rotate(-12deg); }
+.secret-hint-text {
+    font-size: 1rem; color: var(--game-yellow);
+    text-shadow: 0 0 10px var(--game-yellow);
+    font-family: 'Jua', sans-serif;
+    animation: fadeInSlide 0.4s ease;
+}
+
+/* ── Buttons ── */
+.btn-primary {
+    border: none; border-radius: 50px;
+    padding: 14px 36px; font-size: 1.2rem;
+    font-family: 'Jua', sans-serif;
+    cursor: pointer; color: white;
+    background: linear-gradient(135deg, var(--aurora-2), var(--aurora-1));
+    box-shadow: 0 4px 20px rgba(0,212,255,0.35);
+    transition: all 0.3s ease; position: relative; overflow: hidden;
+}
+.btn-primary:hover { transform: translateY(-3px); box-shadow: 0 8px 30px rgba(0,212,255,0.5); }
+.btn-primary:active { transform: translateY(0); }
+.wave-btn { animation: waveGlow 2s ease-in-out infinite; }
+@keyframes waveGlow {
+    0%,100% { box-shadow: 0 4px 20px rgba(0,212,255,0.3); }
+    50%      { box-shadow: 0 4px 40px rgba(123,47,247,0.7), 0 0 60px rgba(0,212,255,0.3); }
+}
+.btn-survey {
+    border: 2px solid var(--glass-border); border-radius: 16px;
+    padding: 16px 24px; font-size: 1.1rem; font-family: 'Jua', sans-serif;
+    cursor: pointer; background: var(--glass-bg); color: var(--text-bright);
+    backdrop-filter: blur(10px); transition: all 0.3s ease; min-width: 160px;
+}
+.btn-survey:hover {
+    border-color: var(--aurora-1);
+    background: rgba(0,212,255,0.15);
+    box-shadow: 0 0 20px rgba(0,212,255,0.3);
+    transform: translateY(-4px);
+}
+
+/* ── Game areas ── */
+.game-area {
+    width: 100%; height: 340px;
+    background: rgba(0,0,0,0.3);
+    border: 1px solid var(--glass-border);
+    border-radius: 18px;
+    position: relative; overflow: hidden;
+    user-select: none; backdrop-filter: blur(5px);
+}
+
+/* ── Step 1: Stars ── */
+.star {
+    position: absolute; font-size: 2.4rem;
+    cursor: pointer; transition: transform 0.2s, opacity 0.4s;
+    filter: drop-shadow(0 0 8px gold);
+}
+.star:hover { transform: scale(1.5) rotate(25deg) !important; }
+.star.popped { opacity:0 !important; transform: scale(2.5) rotate(55deg) !important; pointer-events:none; }
+
+/* ── Step 2: Bubbles ── */
+.bubble {
+    position: absolute; width: 64px; height: 64px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 30% 28%,
+        rgba(255,255,255,0.7) 5%, rgba(0,212,255,0.25) 50%, rgba(123,47,247,0.15) 100%);
+    border: 1px solid rgba(0,212,255,0.5);
+    box-shadow: 0 0 15px rgba(0,212,255,0.3), inset 0 0 10px rgba(255,255,255,0.2);
+    cursor: pointer; display: flex; justify-content: center; align-items: center;
+    font-size: 1.6rem;
+    animation: floatBubble 4s ease-in-out infinite alternate;
+    transition: opacity 0.2s, transform 0.2s;
+}
+.bubble.small { width: 44px; height: 44px; font-size: 1.1rem; }
+.bubble:active { transform: scale(0.85); }
+@keyframes floatBubble {
+    0%   { transform: translateY(0px) rotate(-3deg); }
+    100% { transform: translateY(-18px) rotate(3deg); }
+}
+
+/* ── Step 3: Context Menu ── */
+#game-context {
+    display: flex; justify-content: center; align-items: center;
+    flex-wrap: wrap; gap: 20px;
+    background: radial-gradient(ellipse at center, rgba(123,47,247,0.18), transparent 70%);
+}
+.robot {
+    font-size: 4rem; cursor: default; text-align: center; line-height: 1.4;
+    filter: drop-shadow(0 0 14px rgba(0,212,255,0.5));
+    animation: robotIdle 3s ease-in-out infinite;
+}
+.robot.decoy { font-size: 3rem; opacity: 0.75; cursor: default; animation: robotIdle 4s ease-in-out infinite reverse; }
+.robot-label { font-size: 0.85rem; color: var(--text-muted); font-family: 'Noto Sans KR', sans-serif; }
+@keyframes robotIdle {
+    0%,100% { transform: translateY(0); }
+    50%      { transform: translateY(-6px); }
+}
+.context-menu {
+    position: absolute;
+    background: rgba(10,15,40,0.96);
+    border: 1px solid rgba(0,212,255,0.4);
+    border-radius: 14px;
+    box-shadow: 0 15px 40px rgba(0,0,0,0.5), 0 0 30px rgba(0,212,255,0.12);
+    padding: 8px; z-index: 100; width: 190px;
+    backdrop-filter: blur(20px);
+    animation: menuPop 0.15s ease;
+}
+@keyframes menuPop {
+    from { opacity:0; transform: scale(0.9); }
+    to   { opacity:1; transform: scale(1); }
+}
+.menu-item {
+    padding: 11px 14px; cursor: pointer; font-weight: 700; font-size: 0.95rem;
+    border-radius: 8px; transition: background 0.15s; text-align: left; color: var(--text-bright);
+}
+.menu-item:hover { background: rgba(255,255,255,0.08); }
+.secret-menu     { color: var(--game-yellow); }
+.secret-menu:hover { background: rgba(255,215,0,0.1) !important; }
+
+/* ── Step 4: Scroll ── */
+.scroll-container {
+    overflow-y: scroll; height: 340px;
+    background: linear-gradient(180deg,
+        rgba(0,20,60,0.85) 0%, rgba(5,0,30,0.92) 50%, rgba(0,5,20,1) 100%);
+}
+.scroll-container::-webkit-scrollbar { width: 8px; }
+.scroll-container::-webkit-scrollbar-track { background: rgba(255,255,255,0.05); }
+.scroll-container::-webkit-scrollbar-thumb { background: rgba(0,212,255,0.4); border-radius: 4px; }
+
+.scroll-content {
+    display: flex; flex-direction: column; align-items: center;
+    gap: 0; padding: 16px;
+}
+.scroll-item {
+    font-family: 'Jua', sans-serif; font-size: 1.2rem;
+    padding: 16px 24px; border-radius: 16px;
+    text-align: center; width: 85%;
+}
+.scroll-start {
+    background: rgba(0,212,255,0.14);
+    border: 1px solid rgba(0,212,255,0.3); margin-top: 6px;
+}
+.scroll-mid {
+    background: rgba(123,47,247,0.1);
+    border: 1px solid rgba(123,47,247,0.2);
+    margin-top: 80px;
+    animation: twinkle 3s ease-in-out infinite alternate;
+}
+.scroll-mid:nth-child(even) { animation-delay: 1.5s; }
+.scroll-end {
+    margin-top: 90px; cursor: pointer; font-size: 1.8rem;
+    animation: bounceGlow 2s ease-in-out infinite;
+    background: rgba(255,215,0,0.14);
+    border: 2px solid rgba(255,215,0,0.6);
+    border-radius: 20px; padding: 20px 36px;
+}
+.scroll-end:hover { background: rgba(255,215,0,0.25); }
+@keyframes twinkle { from { opacity:0.5; } to { opacity:1; } }
+@keyframes bounceGlow {
+    0%,100% { transform: translateY(0); box-shadow: 0 0 20px rgba(255,215,0,0.4); }
+    50%      { transform: translateY(-10px); box-shadow: 0 0 40px rgba(255,215,0,0.8); }
+}
+
+/* ── Step 5 & 6: Drag ── */
+.drag-area {
+    background: radial-gradient(ellipse at bottom, rgba(0,212,255,0.07), transparent);
+}
+.drag-item {
+    font-size: 4rem; position: absolute;
+    cursor: grab; user-select: none; z-index: 10; touch-action: none;
+    filter: drop-shadow(0 4px 10px rgba(0,0,0,0.45));
+    transition: filter 0.2s;
+}
+.drag-item:active { cursor: grabbing; filter: drop-shadow(0 0 20px var(--aurora-1)); transform: scale(1.15); }
+
+/* Drop zone */
+.drop-zone {
+    width: 130px; height: 130px;
+    border: 3px dashed rgba(255,255,255,0.22);
+    border-radius: 20px; position: absolute;
+    right: 30px; bottom: 30px;
+    display: flex; flex-direction: column;
+    justify-content: center; align-items: center; gap: 4px;
+    background: rgba(255,255,255,0.04);
+    transition: all 0.2s;
+}
+.drop-zone-icon  { font-size: 2.8rem; line-height: 1; }
+.drop-zone-label { font-size: 0.9rem; font-family: 'Jua', sans-serif; color: var(--text-muted); }
+.drop-zone.hovered {
+    border-color: var(--success);
+    background: rgba(10,255,153,0.12);
+    box-shadow: 0 0 30px rgba(10,255,153,0.3);
+    transform: scale(1.06);
+}
+.drop-zone.success {
+    border-color: var(--game-yellow);
+    background: rgba(255,215,0,0.15);
+    box-shadow: 0 0 30px rgba(255,215,0,0.4);
+}
+.drop-zone-success-text {
+    font-family: 'Jua', sans-serif;
+    font-size: 1.1rem; color: var(--game-yellow);
+    line-height: 1.4; text-align: center;
+    text-shadow: 0 0 10px rgba(255,215,0,0.7);
+}
+
+/* Game mode obstacles */
+.obstacle {
+    position: absolute;
+    background: linear-gradient(135deg, rgba(255,50,50,0.4), rgba(255,100,100,0.2));
+    border: 2px solid rgba(255,80,80,0.7);
+    border-radius: 10px;
+    pointer-events: none;
+    z-index: 5;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.4rem;
+    box-shadow: 0 0 15px rgba(255,50,50,0.3);
+    animation: obsPulse 2s ease-in-out infinite;
+}
+@keyframes obsPulse {
+    0%,100% { box-shadow: 0 0 12px rgba(255,50,50,0.3); }
+    50%      { box-shadow: 0 0 25px rgba(255,50,50,0.6); }
+}
+.drag-item.hit {
+    animation: hitFlash 0.35s ease;
+}
+@keyframes hitFlash {
+    0%   { filter: drop-shadow(0 0 25px red); }
+    50%  { filter: drop-shadow(0 0 40px orangered); }
+    100% { filter: drop-shadow(0 4px 10px rgba(0,0,0,0.45)); }
+}
+
+/* Fake key (game mode scroll) */
+.fake-key {
+    cursor: pointer;
+    background: rgba(255,100,100,0.1);
+    border: 2px dashed rgba(255,100,100,0.4);
+    border-radius: 12px;
+    padding: 10px 20px;
+    margin-top: 60px;
+    font-family: 'Jua', sans-serif;
+    font-size: 1.3rem;
+    animation: floatBubble 3s ease-in-out infinite alternate;
+    width: 60%;
+    text-align: center;
+}
+
+/* ── Position helpers ── */
+#apple-1 { top: 40px; left: 40px; }
+#dog-1   { top: 130px; left: 40px; }
+
+/* ── Finish ── */
+.finish-content { display:flex; flex-direction:column; align-items:center; gap:20px; }
+.trophy-anim {
+    font-size: 5rem;
+    animation: trophyBounce 1.2s ease infinite;
+    filter: drop-shadow(0 0 25px rgba(255,215,0,0.7));
+}
+@keyframes trophyBounce {
+    0%,100% { transform: scale(1) rotate(-5deg); }
+    50%      { transform: scale(1.12) rotate(5deg); }
+}
+.score-card {
+    background: rgba(255,215,0,0.1);
+    border: 2px solid rgba(255,215,0,0.4);
+    border-radius: 20px; padding: 20px 40px; text-align: center;
+}
+.final-score-val {
+    font-family: 'Jua', sans-serif; font-size: 3rem;
+    color: var(--game-yellow); text-shadow: 0 0 20px rgba(255,215,0,0.7);
+}
+.rank-msg { font-size: 1.3rem; color: var(--text-bright); margin-top: 8px; }
+.survey-q { color: var(--text-muted); font-size: 1.1rem; margin-bottom: 8px; }
+.survey-buttons { display:flex; gap:14px; justify-content:center; flex-wrap:wrap; }
+.highlight-text {
+    color: var(--success); font-family: 'Jua', sans-serif;
+    font-size: 1.3rem; text-shadow: 0 0 15px rgba(10,255,153,0.5); line-height: 1.7;
+}
+
+/* ── Utilities ── */
+.hide { display: none !important; }
+@keyframes fadeInSlide {
+    from { opacity:0; transform: translateY(22px); }
+    to   { opacity:1; transform: translateY(0); }
+}
+
+/* ── Responsive ── */
+@media (max-width: 600px) {
+    h1 { font-size: 1.8rem; } h2 { font-size: 1.5rem; }
+    .step-section { padding: 20px; }
+    .game-area { height: 270px; }
+}
